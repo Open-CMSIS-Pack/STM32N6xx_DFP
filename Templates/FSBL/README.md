@@ -195,7 +195,7 @@ Configure `target` in STM32CubeMX
                 "load out/FSBL/<target>/<build-type>/FSBL.hex",
                 "set $pc = Reset_Handler",
                 "set $sp = (int) &Image$$ARM_LIB_STACK$$ZI$$Limit",
-                "thbreak main"
+                "tbreak main"
             ```
 
             - add commands into customResetCommands
@@ -208,12 +208,24 @@ Configure `target` in STM32CubeMX
                 "load out/FSBL/<target>/<build-type>/FSBL.hex",
                 "set $pc = Reset_Handler",
                 "set $sp = (int) &Image$$ARM_LIB_STACK$$ZI$$Limit",
-                "thbreak main",
+                "tbreak main",
                 "continue"
             ```
 
         - Save launch.json
         - Click **Load & Debug application** button and now program should wait in main function to start debug
         - With Continue (F5) button, configured LED should blink in development mode
+
+- **Memory Access Provisions:** If a RAM region is unavailable after reset, enable it in `launch.json` before the application accesses the region. In both `initCommands` and `customResetCommands`, place the device-specific commands after `tbreak main` (or `thbreak main`).
+  - Example, how to enable AXISRAM3 memory region with required clocks and power on, so the debugger can access the memory:
+
+     ```jsonc
+         ...
+         "thbreak main",
+         "set {unsigned int}0x56028254 = (*(unsigned int *)0x56028254 | 0x00001000)", // __HAL_RCC_RAMCFG_CLK_ENABLE(); enable the RAMCFG peripheral clock.
+         "set {unsigned int}0x56028A4C = 0x00000001", // __HAL_RCC_AXISRAM3_MEM_CLK_ENABLE(); enable the AXISRAM3 memory clock.
+         "set {unsigned int}0x52023100 = (*(unsigned int *)0x52023100 & ~0x00100000)", // CLEAR_BIT SRAMSD (bit 20) to Power on AXISRAM3.
+         ...
+     ```
 
 > [STM32N6570-DK board](https://github.com/Open-CMSIS-Pack/STM32N6570-DK_BSP/blob/main/Examples/FSBL#build-and-load-in-vscode) Build, Load and Debug configuration
